@@ -1,0 +1,29 @@
+services:
+  p16-agent:
+    build: .
+    container_name: p16-agent
+    ports:
+      - "9100:9100"
+    volumes:
+      # Access Docker socket to query containers
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Access services directory to detect installed services
+      - /opt/gpu-services:/opt/gpu-services:ro
+    environment:
+      - AGENT_PORT=9100
+      - SERVICES_DIR=/opt/gpu-services
+    # Need to run as root to access Docker socket
+    # In production, consider adding user to docker group
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9100/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
